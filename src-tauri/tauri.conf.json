@@ -20,7 +20,7 @@
       }
     ],
     "security": {
-      "csp": "default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com; img-src 'self' data: https://*.dialog.lk https://*.mobitel.lk https://*.hutch.lk https://*.airtel.lk; connect-src 'self' https://*.dialog.lk https://*.mobitel.lk https://*.hutch.lk https://*.airtel.lk"
+      "csp": "default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com; img-src 'self' data: https://*.dialog.lk https://*.mobitel.lk https://hutch.lk https://*.hutch.lk https://*.airtel.lk; connect-src 'self' https://*.dialog.lk https://*.mobitel.lk https://hutch.lk https://*.hutch.lk https://*.airtel.lk"
     }
   },
   "bundle": {

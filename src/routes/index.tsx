@@ -49,7 +49,7 @@ const PROVIDERS: ProviderOption[] = [
     value: "hutch",
     label: "Hutch",
     sub: "Hutchison · optimized nodes",
-    urls: ["https://www.hutch.lk/favicon.ico", "https://www.hutch.lk/favicon.png"],
+    urls: ["https://hutch.lk/favicon.ico", "https://selfcare.hutch.lk/favicon.ico"],
   },
   {
     value: "airtel",
