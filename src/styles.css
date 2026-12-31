@@ -124,6 +124,17 @@
   box-shadow: 5px 5px 0 oklch(0 0 0 / 65%);
 }
 
+/* Hide the native scrollbar; components render their own overlay thumb */
+.no-scrollbar {
+  scrollbar-width: none;
+  -ms-overflow-style: none;
+  overscroll-behavior: contain;
+}
+
+.no-scrollbar::-webkit-scrollbar {
+  display: none;
+}
+
 @utility jojo-title {
   font-family: var(--font-display);
   letter-spacing: -0.02em;

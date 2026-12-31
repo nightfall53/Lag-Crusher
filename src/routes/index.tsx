@@ -82,6 +82,34 @@ function PingerScreen() {
   const timer = useRef<ReturnType<typeof setTimeout> | null>(null);
   const seq = useRef(0);
   const intervalRef = useRef("3000");
+  const logRef = useRef<HTMLDivElement>(null);
+  const fadeTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const [thumb, setThumb] = useState({ top: 0, height: 0, visible: false });
+
+  const handleLogScroll = useCallback(() => {
+    const el = logRef.current;
+    if (!el) return;
+    const max = el.scrollHeight - el.clientHeight;
+    if (max <= 0) {
+      setThumb((t) => ({ ...t, height: 0, visible: false }));
+      return;
+    }
+    const height = Math.max(24, (el.clientHeight / el.scrollHeight) * el.clientHeight);
+    setThumb({ top: (el.scrollTop / max) * (el.clientHeight - height), height, visible: true });
+    if (fadeTimer.current) clearTimeout(fadeTimer.current);
+    fadeTimer.current = setTimeout(() => setThumb((t) => ({ ...t, visible: false })), 1200);
+  }, []);
+
+  useEffect(() => {
+    handleLogScroll();
+  }, [beats.length, handleLogScroll]);
+
+  useEffect(
+    () => () => {
+      if (fadeTimer.current) clearTimeout(fadeTimer.current);
+    },
+    [],
+  );
 
   useEffect(() => {
     intervalRef.current = interval;
@@ -304,27 +332,44 @@ function PingerScreen() {
           <h2 className="font-slab text-paper/70 text-lg tracking-[0.35em] uppercase">
             Ping Log · {count}
           </h2>
-          <div className="panel mt-2 max-h-64 overflow-y-auto">
-            {beats.length === 0 ? (
-              <p className="text-muted-foreground p-4 text-sm">
-                No pings yet. Unleash your Crusher.
-              </p>
-            ) : (
-              beats.map((b, i) => (
-                <div
-                  key={b.id}
-                  className={`flex items-center justify-between px-4 py-2 ${
-                    i > 0 ? "border-paper/20 border-t" : "animate-stamp"
-                  }`}
-                >
-                  <span className="text-muted-foreground font-display text-xs">{b.at}</span>
-                  <span
-                    className={`font-display text-sm ${b.ms === null ? "text-destructive" : "text-cyan"}`}
+          <div className="relative mt-2">
+            <div
+              ref={logRef}
+              onScroll={handleLogScroll}
+              className="panel no-scrollbar max-h-[186px] overflow-y-auto"
+            >
+              {beats.length === 0 ? (
+                <p className="text-muted-foreground p-4 text-sm">
+                  No pings yet. Unleash your Crusher.
+                </p>
+              ) : (
+                beats.map((b, i) => (
+                  <div
+                    key={b.id}
+                    className={`flex h-9 items-center justify-between px-4 py-2 ${
+                      i > 0 ? "border-paper/20 border-t" : "animate-stamp"
+                    }`}
                   >
-                    {b.ms === null ? "TIMEOUT" : `${b.ms} ms`}
-                  </span>
-                </div>
-              ))
+                    <span className="text-muted-foreground font-display text-xs">{b.at}</span>
+                    <span
+                      className={`font-display text-sm ${b.ms === null ? "text-destructive" : "text-cyan"}`}
+                    >
+                      {b.ms === null ? "TIMEOUT" : `${b.ms} ms`}
+                    </span>
+                  </div>
+                ))
+              )}
+            </div>
+            {thumb.height > 0 && (
+              <div
+                aria-hidden="true"
+                className="bg-paper/50 pointer-events-none absolute top-0 right-[7px] w-[5px] rounded-full transition-opacity duration-300"
+                style={{
+                  height: thumb.height,
+                  transform: `translateY(${thumb.top + 3}px)`,
+                  opacity: thumb.visible ? 1 : 0,
+                }}
+              />
             )}
           </div>
         </section>
