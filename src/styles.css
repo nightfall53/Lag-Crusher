@@ -225,16 +225,16 @@
     opacity: 0.35;
   }
   50% {
-    opacity: 0.9;
+    opacity: 0.6;
   }
   100% {
-    transform: translateY(-14px);
+    transform: translateY(-28px);
     opacity: 0.35;
   }
 }
 
 @utility animate-menacing {
-  animation: menacing-float 1.1s cubic-bezier(0.2, 0.9, 0.2, 1) forwards;
+  animation: menacing-float 1.6s cubic-bezier(0.33, 1, 0.68, 1) forwards;
 }
 @utility animate-burst {
   animation: burst-out 0.5s ease-out forwards;
@@ -252,5 +252,5 @@
   animation: aura-spin 7s linear infinite;
 }
 @utility animate-rumble {
-  animation: rumble-scroll 1.1s ease-in-out infinite;
+  animation: rumble-scroll 7s ease-in-out infinite alternate;
 }

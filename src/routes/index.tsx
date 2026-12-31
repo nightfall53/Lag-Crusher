@@ -170,7 +170,7 @@ function PingerScreen() {
       backBurst(x, y);
     };
     spawn();
-    const id = setInterval(spawn, 900);
+    const id = setInterval(spawn, 1600);
     return () => clearInterval(id);
   }, [running, backBurst]);
 
@@ -191,7 +191,7 @@ function PingerScreen() {
           <div
             key={i}
             className="animate-rumble font-jp text-paper text-5xl font-black whitespace-nowrap"
-            style={{ animationDelay: `${i * 0.22}s`, paddingLeft: `${i * 18}px` }}
+            style={{ animationDelay: `${-i * 1.75}s`, paddingLeft: `${i * 18}px` }}
           >
             ゴゴゴゴゴゴゴゴゴゴ
           </div>

@@ -63,7 +63,7 @@ export function JojoFxProvider({ children }: { children: ReactNode }) {
     (x: number, y: number, text?: string) => {
       const fx = spawn(x, y, text);
       setFx((prev) => [...prev.slice(-6), fx]);
-      setTimeout(() => setFx((prev) => prev.filter((f) => f.id !== fx.id)), 1200);
+      setTimeout(() => setFx((prev) => prev.filter((f) => f.id !== fx.id)), 1700);
     },
     [spawn],
   );
