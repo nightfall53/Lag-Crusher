@@ -9,13 +9,13 @@ import { invoke } from "@tauri-apps/api/core";
 export const Route = createFileRoute("/")({
   head: () => ({
     meta: [
-      { title: "LagCrusher — powered by TH4RU5H4" },
+      { title: "LagCrusher — reimagined by nightfall53" },
       {
         name: "description",
         content:
           "Crush lag on Dialog, Mobitel, Hutch and Airtel mobile internet with a looping pinger. Pick a provider or custom URL, set the interval, and unleash Stand Power.",
       },
-      { property: "og:title", content: "LagCrusher — powered by TH4RU5H4" },
+      { property: "og:title", content: "LagCrusher — reimagined by nightfall53" },
       {
         property: "og:description",
         content:
@@ -331,10 +331,10 @@ function PingerScreen() {
             Crusher
           </h1>
           <p className="font-slab text-cyan mt-2 text-right text-sm tracking-[0.2em] uppercase">
-            powered by TH4RU5H4
+            reimagined by nightfall53
           </p>
           <p className="text-paper/70 font-jp mt-3 text-xs">
-            ラグ粉砕 · Sri Lanka mobile net stabilizer
+            ラグ粉砕 · Network Stabilizer
           </p>
         </header>
 
