@@ -2,6 +2,15 @@ name: Build Test
 
 on:
   workflow_dispatch:
+    inputs:
+      target:
+        description: "Android target (aarch64 for phones, x86_64 for the PC emulator)"
+        required: true
+        default: aarch64
+        type: choice
+        options:
+          - aarch64
+          - x86_64
 
 permissions:
   contents: read
@@ -40,7 +49,7 @@ jobs:
           workspaces: "src-tauri -> target"
       - name: Add Android targets
         run: |
-          rustup target add aarch64-linux-android
+          rustup target add ${{ inputs.target }}-linux-android
       - name: Decode keystore
         run: |
           echo "${{ secrets.ANDROID_KEYSTORE_BASE64 }}" | base64 -d > $GITHUB_WORKSPACE/test-key.jks
@@ -65,7 +74,7 @@ jobs:
           ANDROID_KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
           # 16 KB page size: align native library segments for Android 15+ devices
           RUSTFLAGS: "-C link-arg=-Wl,-z,max-page-size=16384 -C link-arg=-Wl,-z,common-page-size=16384"
-        run: cargo tauri android build --apk --target aarch64
+        run: cargo tauri android build --apk --target ${{ inputs.target }}
       - name: Sign APK with apksigner
         run: |
           UNSIGNED_APK=$(find src-tauri/gen/android -name "*-unsigned.apk" | head -1)
