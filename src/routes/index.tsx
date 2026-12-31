@@ -151,6 +151,9 @@ function PingerScreen() {
   const loss = calcLoss(beats);
   const quality = connectionQuality(latest?.ms, navigator.onLine);
   const target = getTargets()[0] ?? "";
+  const selectedProvider = PROVIDERS.find((p) => p.value === provider);
+  const targetLabel =
+    provider === "custom" ? target || "Set a target URL" : (selectedProvider?.sub ?? "Provider endpoint");
 
   return (
     <main className="inkwash relative min-h-screen overflow-hidden pb-16">
@@ -278,9 +281,7 @@ function PingerScreen() {
                   ? `CRUSHER ACTIVE — ${QUALITY_LABELS[quality].toUpperCase()}`
                   : "CRUSHER DORMANT"}
               </span>
-              <span className="text-muted-foreground block truncate text-xs">
-                {target || "Set a target URL"}
-              </span>
+              <span className="text-muted-foreground block truncate text-xs">{targetLabel}</span>
             </span>
           </div>
         </section>

@@ -55,7 +55,7 @@ bun install
 bun run dev
 ```
 
-Then open [http://localhost:3000](http://localhost:3000) in your browser.
+Then open [http://localhost:1420](http://localhost:1420) in your browser.
 
 ## Usage
 
@@ -72,7 +72,7 @@ Provider endpoints include fallback URLs, handled automatically in `src/lib/ping
 
 | Command | Description |
 |---------|-------------|
-| `bun run dev` | Start the Vite dev server at http://localhost:3000 |
+| `bun run dev` | Start the Vite dev server at http://localhost:1420 |
 | `bun run test` | Run the Vitest suite (24 tests) |
 | `bun run lint` | Run ESLint |
 | `bun run format` | Format with Prettier |
@@ -127,7 +127,7 @@ No environment variables are required. Custom endpoints and preferences are stor
 | Issue | Solution |
 |-------|----------|
 | `bun: command not found` | Install Bun from [bun.sh](https://bun.sh) and restart your shell |
-| Dev server not on 5173 | This project runs on **http://localhost:3000**, not the Vite default |
+| Dev server not on 5173 | This project runs on **http://localhost:1420** (see `vite.config.ts`), not the Vite default |
 | `tauri` command not found | Install Rust via [rustup.rs](https://rustup.rs), then run `bun install` (the CLI is a dev dependency) |
 | Android build fails (SDK/NDK) | Install Android Studio, set `ANDROID_HOME`, and install the NDK via SDK Manager |
 | Ping fails / high packet loss | Try a different provider preset or a custom URL closer to your network, and check the fallback endpoints in `src/lib/ping.ts` |
