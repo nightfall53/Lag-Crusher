@@ -5,7 +5,7 @@
 <h1 align="center">Lag Crusher</h1>
 
 <p align="center">
-  Keep your mobile connection awake — with live latency and packet-loss stats.
+  Keeps your mobile connection awake, with live latency and packet loss stats.
 </p>
 
 <p align="center">
@@ -21,28 +21,30 @@
 
 ## About
 
-Lag Crusher is a Tauri Android app that stabilizes internet connections on Sri Lankan mobile networks (Dialog, Mobitel, Hutch, and Airtel). It continuously pings provider-optimised endpoints to prevent idle disconnects, reduce jitter, and surface live connection quality.
+Lag Crusher is a small Android app that keeps mobile data connections from going idle. It pings provider endpoints on a timer, so the connection stays awake, and shows live latency, packet loss, and connection quality while it runs.
 
-It started as a personal project. The existing tools that did this tended to put the basics behind a paywall — and it turns out that sitting through ads just to see whether your own connection is alive gets old fast. Lag Crusher is a straightforward alternative: no accounts, no ads, and no features locked behind a subscription. Just open it, pick your provider, and crush the lag.
+I built this for myself first. I started from zero knowledge of mobile development and figured most of it out as I went, one problem at a time. The apps that already did this job were paid, and the free versions were full of ads, so I decided to just make my own. No accounts, no ads, and nothing locked behind a subscription.
+
+It was mainly built for Hutch SIM users, since that is what I use. The Hutch preset is the one I test every day. Dialog, Mobitel, and Airtel presets are included as well, and I am still working on tuning them properly. If you use a different network, the custom URL option lets you point the app at your own endpoint.
 
 ## Features
 
-- **Provider presets** — Dialog, Mobitel, Hutch, and Airtel, each with optimised ping URLs and automatic fallbacks
-- **Custom endpoints** — ping any URL, with your choice saved locally
-- **Configurable intervals** — 1s, 3s, 5s, or 10s between pings
-- **Live stats** — current and average latency, packet loss, and an at-a-glance connection-quality rating
-- **Ping log** — a scrollable history of the last 25 pings, with timestamps
-- **Mobile-first UI** — a phone-optimised layout with playful themed interface effects
-- **Tested** — 24 Vitest tests covering the ping and stats logic
+- **Provider presets**: Dialog, Mobitel, Hutch, and Airtel, each with optimised ping URLs and automatic fallbacks
+- **Custom endpoints**: ping any URL, with your choice saved locally
+- **Configurable intervals**: 1s, 3s, 5s, or 10s between pings
+- **Live stats**: current and average latency, packet loss, and a simple connection quality rating
+- **Ping log**: a scrollable history of the last 25 pings, with timestamps
+- **Mobile-first UI**: a phone-optimised layout with playful themed interface effects
+- **Tested**: 24 Vitest tests covering the ping and stats logic
 
 ## Getting Started
 
 ### Prerequisites
 
-- [Bun](https://bun.sh) 1.0+ — package manager and runtime
-- Node.js 18+ — required by Vite and tooling
-- Rust (stable) + Cargo — required for Android builds ([rustup.rs](https://rustup.rs))
-- Android SDK + NDK and JDK 17+ — required for Android builds
+- [Bun](https://bun.sh) 1.0+: package manager and runtime
+- Node.js 18+: required by Vite and tooling
+- Rust (stable) + Cargo: required for Android builds ([rustup.rs](https://rustup.rs))
+- Android SDK + NDK and JDK 17+: required for Android builds
 
 ### Run locally
 
@@ -57,11 +59,11 @@ Then open [http://localhost:3000](http://localhost:3000) in your browser.
 
 ## Usage
 
-1. Select your **service provider** — Dialog, Mobitel, Hutch, or Airtel — or choose **Custom URL**.
-2. If using a custom URL, enter your endpoint (saved to `localStorage`).
-3. Choose an **interval** — `1s` (most responsive) through `10s` (battery saver).
+1. Select your **service provider** (Dialog, Mobitel, Hutch, or Airtel), or choose **Custom URL**.
+2. If using a custom URL, enter your endpoint. It is saved to `localStorage`.
+3. Choose an **interval**: `1s` for the most responsive pinging, up to `10s` if you want to save battery.
 4. Tap **START CRUSHER** to begin pinging.
-5. Monitor **live latency**, **average latency**, **packet loss**, and **quality** in real time, and review the **ping log** for recent history.
+5. Watch **live latency**, **average latency**, **packet loss**, and **quality** update in real time, and scroll the **ping log** for recent history.
 6. Tap **STOP** to halt pinging.
 
 Provider endpoints include fallback URLs, handled automatically in `src/lib/ping.ts`.
@@ -74,11 +76,11 @@ Provider endpoints include fallback URLs, handled automatically in `src/lib/ping
 | `bun run test` | Run the Vitest suite (24 tests) |
 | `bun run lint` | Run ESLint |
 | `bun run format` | Format with Prettier |
-| `bun run build` | Production web build → `dist/` |
+| `bun run build` | Production web build, output to `dist/` |
 | `bun run tauri android dev` | Run on a connected Android device or emulator |
 | `bun run tauri android build` | Build the Android APK + AAB |
 
-Development uses Vite in SPA mode (no SSR). Routes are file-based via TanStack Router — `src/routeTree.gen.ts` is auto-generated and should not be edited manually.
+Development uses Vite in SPA mode (no SSR). Routes are file-based via TanStack Router, and `src/routeTree.gen.ts` is auto-generated, so do not edit it manually.
 
 ## Project Structure
 
@@ -112,11 +114,11 @@ lag-crusher/
 
 ## Architecture
 
-- **SPA, not SSR** — `src/main.tsx` bootstraps React as a client-only single-page app.
-- **Routing** — TanStack Router with file-based routes under `src/routes/`.
-- **Core logic** — `src/lib/ping.ts` performs fetch-based pings against provider-optimised URLs with fallbacks; `src/lib/stats.ts` derives latency averages, packet loss, and quality ratings from the ping history.
-- **Native wrapper** — Tauri 2 packages the SPA for Android (`src-tauri/`), with a small Android plugin under `plugins/crusher-android/`.
-- **Data flow** — the main screen owns the ping-interval state, calls `ping.ts` on each tick, accumulates results, and feeds `stats.ts` for display and the ping log.
+- **SPA, not SSR**: `src/main.tsx` bootstraps React as a client-only single-page app.
+- **Routing**: TanStack Router with file-based routes under `src/routes/`.
+- **Core logic**: `src/lib/ping.ts` performs fetch-based pings against provider-optimised URLs with fallbacks, and `src/lib/stats.ts` derives latency averages, packet loss, and quality ratings from the ping history.
+- **Native wrapper**: Tauri 2 packages the SPA for Android (`src-tauri/`), with a small Android plugin under `plugins/crusher-android/`.
+- **Data flow**: the main screen owns the ping-interval state, calls `ping.ts` on each tick, accumulates results, and feeds `stats.ts` for display and the ping log.
 
 No environment variables are required. Custom endpoints and preferences are stored client-side in `localStorage`.
 
@@ -132,4 +134,4 @@ No environment variables are required. Custom endpoints and preferences are stor
 
 ## License
 
-MIT License — see [LICENSE](LICENSE) for details.
+MIT License. See [LICENSE](LICENSE) for details.
