@@ -39,3 +39,6 @@ build-output/
 # Secrets
 release-key.jks
 test/
+
+# Local preview builds downloaded from CI
+preview-build/
