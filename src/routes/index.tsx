@@ -1,5 +1,5 @@
 import { createFileRoute } from "@tanstack/react-router";
-import { useCallback, useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useRef, useState, type CSSProperties } from "react";
 import { JojoFxProvider, useDramatic, useJojoFx } from "@/lib/jojo-fx";
 import { JojoSelect, type Option } from "@/components/JojoSelect";
 import { calcAverage, calcLoss, connectionQuality, QUALITY_LABELS } from "@/lib/stats";
@@ -69,6 +69,61 @@ const INTERVALS: Option[] = [
 
 type Beat = { id: number; ms: number | null; at: string };
 
+const BG_SFX = [
+  "ゴゴゴゴ",
+  "ドドドド",
+  "オラオラオラ",
+  "無駄無駄無駄",
+  "ババババ",
+  "シュタタタ",
+  "メメタァ",
+  "ズキュゥゥン",
+  "ドギャーン",
+  "ギュオオオ",
+  "パキッ",
+  "ボボボボ",
+];
+
+type BgLetter = {
+  ch: string;
+  left: number;
+  top: number;
+  size: number;
+  dur: number;
+  delay: number;
+  morphDelay: number;
+  dx: number;
+  dy: number;
+  rot: number;
+  scale: number;
+};
+
+type BgLayer = { id: number; letters: BgLetter[]; leaving: boolean };
+
+function makeBgLetters(): BgLetter[] {
+  const letters: BgLetter[] = [];
+  for (let w = 0; w < 6; w++) {
+    const word = BG_SFX[Math.floor(Math.random() * BG_SFX.length)] ?? "ゴゴゴゴ";
+    const text = word.repeat(3);
+    for (const ch of text) {
+      letters.push({
+        ch,
+        left: 2 + Math.random() * 94,
+        top: 2 + Math.random() * 94,
+        size: 20 + Math.random() * 38,
+        dur: 4 + Math.random() * 7,
+        delay: -Math.random() * 11,
+        morphDelay: Math.random() * 0.55,
+        dx: Math.random() * 16 - 8,
+        dy: -(6 + Math.random() * 26),
+        rot: Math.random() * 16 - 8,
+        scale: 0.85 + Math.random() * 0.5,
+      });
+    }
+  }
+  return letters;
+}
+
 function PingerScreen() {
   const drama = useDramatic();
   const { backBurst } = useJojoFx();
@@ -78,6 +133,38 @@ function PingerScreen() {
   const [savedUrl, setSavedUrl] = useState("");
   const [running, setRunning] = useState(false);
   const [beats, setBeats] = useState<Beat[]>([]);
+  const bgSeq = useRef(0);
+  const [bgLayers, setBgLayers] = useState<BgLayer[]>(() => [
+    { id: bgSeq.current++, letters: makeBgLetters(), leaving: false },
+  ]);
+
+  // Reshuffle the background SFX words at irregular intervals.
+  // A new layer morphs in while the previous one drifts and fades out.
+  useEffect(() => {
+    let alive = true;
+    const timers = new Set<ReturnType<typeof setTimeout>>();
+    const loop = () => {
+      const id = setTimeout(() => {
+        timers.delete(id);
+        if (!alive) return;
+        const layer: BgLayer = { id: bgSeq.current++, letters: makeBgLetters(), leaving: false };
+        setBgLayers((prev) => [...prev.map((l) => ({ ...l, leaving: true })), layer]);
+        const cleanup = setTimeout(() => {
+          timers.delete(cleanup);
+          if (!alive) return;
+          setBgLayers((prev) => prev.filter((l) => !l.leaving));
+        }, 1300);
+        timers.add(cleanup);
+        loop();
+      }, 3200 + Math.random() * 4600);
+      timers.add(id);
+    };
+    loop();
+    return () => {
+      alive = false;
+      timers.forEach(clearTimeout);
+    };
+  }, []);
   const [count, setCount] = useState(0);
   const timer = useRef<ReturnType<typeof setTimeout> | null>(null);
   const seq = useRef(0);
@@ -186,14 +273,40 @@ function PingerScreen() {
   return (
     <main className="inkwash relative min-h-screen overflow-hidden pb-16">
       <div className="halftone pointer-events-none absolute inset-0 opacity-[0.12]" />
-      <div className="pointer-events-none absolute inset-0 flex flex-col justify-around overflow-hidden opacity-20">
-        {[0, 1, 2, 3].map((i) => (
+      <div className="pointer-events-none absolute inset-0 overflow-hidden opacity-30">
+        {bgLayers.map((layer) => (
           <div
-            key={i}
-            className="animate-rumble font-jp text-paper text-5xl font-black whitespace-nowrap"
-            style={{ animationDelay: `${-i * 1.75}s`, paddingLeft: `${i * 18}px` }}
+            key={layer.id}
+            className={`absolute inset-0 ${layer.leaving ? "bg-layer-out" : "bg-layer-in"}`}
           >
-            ゴゴゴゴゴゴゴゴゴゴ
+            {layer.letters.map((l, li) => (
+              <span
+                key={li}
+                className="absolute"
+                style={{ left: `${l.left}%`, top: `${l.top}%`, fontSize: `${l.size}px` }}
+              >
+                <span
+                  className="bg-letter-morph inline-block"
+                  style={{ animationDelay: `${l.morphDelay}s` }}
+                >
+                  <span
+                    className="animate-letter-drift font-jp text-paper inline-block font-black will-change-transform"
+                    style={
+                      {
+                        animationDuration: `${l.dur}s`,
+                        animationDelay: `${l.delay}s`,
+                        "--dx": `${l.dx}px`,
+                        "--dy": `${l.dy}px`,
+                        "--rot": `${l.rot}deg`,
+                        "--sc": `${l.scale}`,
+                      } as CSSProperties
+                    }
+                  >
+                    {l.ch}
+                  </span>
+                </span>
+              </span>
+            ))}
           </div>
         ))}
       </div>
