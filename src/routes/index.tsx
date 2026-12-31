@@ -84,21 +84,24 @@ const BG_SFX = [
   "ボボボボ",
 ];
 
+const BG_CHARS = [...BG_SFX.join("")];
+
+type BgPhase = "idle" | "out" | "in";
+
 type BgLetter = {
+  id: number;
   ch: string;
+  phase: BgPhase;
   left: number;
   top: number;
   size: number;
   dur: number;
   delay: number;
-  morphDelay: number;
   dx: number;
   dy: number;
   rot: number;
   scale: number;
 };
-
-type BgLayer = { id: number; letters: BgLetter[]; leaving: boolean };
 
 function makeBgLetters(): BgLetter[] {
   const letters: BgLetter[] = [];
@@ -107,13 +110,14 @@ function makeBgLetters(): BgLetter[] {
     const text = word.repeat(3);
     for (const ch of text) {
       letters.push({
+        id: letters.length,
         ch,
+        phase: "idle",
         left: 2 + Math.random() * 94,
         top: 2 + Math.random() * 94,
         size: 20 + Math.random() * 38,
         dur: 4 + Math.random() * 7,
         delay: -Math.random() * 11,
-        morphDelay: Math.random() * 0.55,
         dx: Math.random() * 16 - 8,
         dy: -(6 + Math.random() * 26),
         rot: Math.random() * 16 - 8,
@@ -133,31 +137,45 @@ function PingerScreen() {
   const [savedUrl, setSavedUrl] = useState("");
   const [running, setRunning] = useState(false);
   const [beats, setBeats] = useState<Beat[]>([]);
-  const bgSeq = useRef(0);
-  const [bgLayers, setBgLayers] = useState<BgLayer[]>(() => [
-    { id: bgSeq.current++, letters: makeBgLetters(), leaving: false },
-  ]);
+  const [bgLetters, setBgLetters] = useState<BgLetter[]>(() => makeBgLetters());
+  const bgLettersRef = useRef(bgLetters);
+  bgLettersRef.current = bgLetters;
 
-  // Reshuffle the background SFX words at irregular intervals.
-  // A new layer morphs in while the previous one drifts and fades out.
+  // Convert a random subset of letters in place at irregular intervals:
+  // each fades/shrinks out, swaps character midway, then morphs back in.
   useEffect(() => {
     let alive = true;
     const timers = new Set<ReturnType<typeof setTimeout>>();
-    const loop = () => {
+    const later = (fn: () => void, ms: number) => {
       const id = setTimeout(() => {
         timers.delete(id);
-        if (!alive) return;
-        const layer: BgLayer = { id: bgSeq.current++, letters: makeBgLetters(), leaving: false };
-        setBgLayers((prev) => [...prev.map((l) => ({ ...l, leaving: true })), layer]);
-        const cleanup = setTimeout(() => {
-          timers.delete(cleanup);
-          if (!alive) return;
-          setBgLayers((prev) => prev.filter((l) => !l.leaving));
-        }, 1300);
-        timers.add(cleanup);
-        loop();
-      }, 3200 + Math.random() * 4600);
+        if (alive) fn();
+      }, ms);
       timers.add(id);
+    };
+    const convert = (id: number, delay: number) => {
+      later(() => {
+        setBgLetters((prev) => prev.map((l) => (l.id === id ? { ...l, phase: "out" as const } : l)));
+        later(() => {
+          const ch = BG_CHARS[Math.floor(Math.random() * BG_CHARS.length)] ?? "ゴ";
+          setBgLetters((prev) =>
+            prev.map((l) => (l.id === id ? { ...l, ch, phase: "in" as const } : l)),
+          );
+          later(() => {
+            setBgLetters((prev) =>
+              prev.map((l) => (l.id === id ? { ...l, phase: "idle" as const } : l)),
+            );
+          }, 460);
+        }, 440);
+      }, delay);
+    };
+    const loop = () => {
+      later(() => {
+        const ids = bgLettersRef.current.filter((l) => l.phase === "idle").map((l) => l.id);
+        const picks = [...ids].sort(() => Math.random() - 0.5).slice(0, 8 + Math.floor(Math.random() * 18));
+        picks.forEach((pid, i) => convert(pid, i * (25 + Math.random() * 65)));
+        loop();
+      }, 1400 + Math.random() * 2600);
     };
     loop();
     return () => {
@@ -274,40 +292,34 @@ function PingerScreen() {
     <main className="inkwash relative min-h-screen overflow-hidden pb-16">
       <div className="halftone pointer-events-none absolute inset-0 opacity-[0.12]" />
       <div className="pointer-events-none absolute inset-0 overflow-hidden opacity-30">
-        {bgLayers.map((layer) => (
-          <div
-            key={layer.id}
-            className={`absolute inset-0 ${layer.leaving ? "bg-layer-out" : "bg-layer-in"}`}
+        {bgLetters.map((l) => (
+          <span
+            key={l.id}
+            className="absolute"
+            style={{ left: `${l.left}%`, top: `${l.top}%`, fontSize: `${l.size}px` }}
           >
-            {layer.letters.map((l, li) => (
+            <span
+              className={`inline-block ${
+                l.phase === "out" ? "letter-convert-out" : l.phase === "in" ? "letter-convert-in" : ""
+              }`}
+            >
               <span
-                key={li}
-                className="absolute"
-                style={{ left: `${l.left}%`, top: `${l.top}%`, fontSize: `${l.size}px` }}
+                className="animate-letter-drift font-jp text-paper inline-block font-black will-change-transform"
+                style={
+                  {
+                    animationDuration: `${l.dur}s`,
+                    animationDelay: `${l.delay}s`,
+                    "--dx": `${l.dx}px`,
+                    "--dy": `${l.dy}px`,
+                    "--rot": `${l.rot}deg`,
+                    "--sc": `${l.scale}`,
+                  } as CSSProperties
+                }
               >
-                <span
-                  className="bg-letter-morph inline-block"
-                  style={{ animationDelay: `${l.morphDelay}s` }}
-                >
-                  <span
-                    className="animate-letter-drift font-jp text-paper inline-block font-black will-change-transform"
-                    style={
-                      {
-                        animationDuration: `${l.dur}s`,
-                        animationDelay: `${l.delay}s`,
-                        "--dx": `${l.dx}px`,
-                        "--dy": `${l.dy}px`,
-                        "--rot": `${l.rot}deg`,
-                        "--sc": `${l.scale}`,
-                      } as CSSProperties
-                    }
-                  >
-                    {l.ch}
-                  </span>
-                </span>
+                {l.ch}
               </span>
-            ))}
-          </div>
+            </span>
+          </span>
         ))}
       </div>
 

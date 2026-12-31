@@ -219,50 +219,31 @@
     transform: rotate(360deg);
   }
 }
-/* Background layer crossfade on reshuffle */
-@keyframes bg-layer-in {
-  from {
-    opacity: 0;
-  }
-  to {
-    opacity: 1;
-  }
-}
-
-@keyframes bg-layer-out {
-  from {
-    opacity: 1;
-  }
+/* In-place letter conversion: shrink/fade out, swap glyph, morph back in */
+@keyframes letter-convert-out {
   to {
     opacity: 0;
+    transform: scale(0.55) rotate(14deg) translateY(8px);
   }
 }
 
-.bg-layer-in {
-  animation: bg-layer-in 1.1s ease both;
-}
-
-.bg-layer-out {
-  animation: bg-layer-out 1.1s ease both;
-}
-
-/* Individual letters pop/rotate into place, staggered via animation-delay */
-@keyframes letter-morph {
-  0% {
+@keyframes letter-convert-in {
+  from {
     opacity: 0;
-    transform: scale(0.55) rotate(14deg) translateY(10px);
+    transform: scale(0.55) rotate(-12deg) translateY(-8px);
   }
-  55% {
-    opacity: 1;
-  }
-  100% {
+  to {
     opacity: 1;
     transform: scale(1) rotate(0deg) translateY(0);
   }
 }
 
-.bg-letter-morph {
-  animation: letter-morph 0.85s cubic-bezier(0.2, 0.9, 0.25, 1) both;
+.letter-convert-out {
+  animation: letter-convert-out 0.42s ease-in forwards;
+}
+
+.letter-convert-in {
+  animation: letter-convert-in 0.42s cubic-bezier(0.2, 0.9, 0.25, 1) both;
 }
 
 @keyframes letter-drift {
