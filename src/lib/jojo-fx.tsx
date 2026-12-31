@@ -88,12 +88,12 @@ export function JojoFxProvider({ children }: { children: ReactNode }) {
       <div key={f.id} className="absolute" style={{ left: f.x, top: f.y }}>
         <div className="absolute -translate-x-1/2 -translate-y-1/2">
           <div
-            className="speedlines animate-burst h-40 w-40 rounded-full"
+            className="speedlines animate-burst h-20 w-20 rounded-full"
             style={{ opacity: glowOpacity }}
           />
         </div>
         <div
-          className={`animate-menacing absolute -translate-x-1/2 -translate-y-1/2 font-jp text-3xl font-black whitespace-nowrap ${f.color}`}
+          className={`animate-menacing absolute -translate-x-1/2 -translate-y-1/2 font-jp text-lg font-black whitespace-nowrap ${f.color}`}
           style={{
             transform: `rotate(${f.rot}deg)`,
             WebkitTextStroke: "2px var(--ink)",
