@@ -87,6 +87,8 @@ jobs:
           ANDROID_KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
           ANDROID_KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
           ANDROID_KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
+          # 16 KB page size: align native library segments for Android 15+ devices
+          RUSTFLAGS: "-C link-arg=-Wl,-z,max-page-size=16384 -C link-arg=-Wl,-z,common-page-size=16384"
         run: cargo tauri android build
       - name: Sign APK with apksigner
         run: |
@@ -102,10 +104,11 @@ jobs:
           echo "Using build-tools: $BUILD_TOOLS"
           APKSIGNER="$BUILD_TOOLS/apksigner"
 
-          # Zipalign first
+          # Zipalign first (-P 16: 16 KB page alignment for .so entries,
+          # required on Android 15+ 16 KB page-size devices)
           ZIPALIGN="$BUILD_TOOLS/zipalign"
           ALIGNED_APK=$(echo "$UNSIGNED_APK" | sed 's/-unsigned/-aligned/')
-          "$ZIPALIGN" -f 4 "$UNSIGNED_APK" "$ALIGNED_APK"
+          "$ZIPALIGN" -P 16 -f 4 "$UNSIGNED_APK" "$ALIGNED_APK"
           echo "Aligned APK: $ALIGNED_APK"
 
           # Sign with apksigner
@@ -115,6 +118,7 @@ jobs:
 
           # Verify
           "$APKSIGNER" verify --verbose "$SIGNED_APK"
+          "$ZIPALIGN" -c -P 16 -v 4 "$SIGNED_APK"
           ls -la "$SIGNED_APK"
       - name: Prepare release artifacts
         run: |

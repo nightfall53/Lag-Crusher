@@ -37,7 +37,7 @@ jobs:
           workspaces: "src-tauri -> target"
       - name: Add Android targets
         run: |
-          rustup target add aarch64-linux-android armv7-linux-androideabi i686-linux-android x86_64-linux-android
+          rustup target add aarch64-linux-android
       - name: Decode keystore
         run: |
           echo "${{ secrets.ANDROID_KEYSTORE_BASE64 }}" | base64 -d > $GITHUB_WORKSPACE/test-key.jks
@@ -54,13 +54,15 @@ jobs:
         run: cargo install tauri-cli --version "^2"
       - name: Init Android project
         run: cargo tauri android init
-      - name: Build Android APK
+      - name: Build Android APK (arm64 preview only)
         env:
           ANDROID_KEYSTORE_PATH: ${{ github.workspace }}/test-key.jks
           ANDROID_KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
           ANDROID_KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
           ANDROID_KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
-        run: cargo tauri android build
+          # 16 KB page size: align native library segments for Android 15+ devices
+          RUSTFLAGS: "-C link-arg=-Wl,-z,max-page-size=16384 -C link-arg=-Wl,-z,common-page-size=16384"
+        run: cargo tauri android build --apk --target aarch64
       - name: Sign APK with apksigner
         run: |
           UNSIGNED_APK=$(find src-tauri/gen/android -name "*-unsigned.apk" | head -1)
@@ -75,10 +77,11 @@ jobs:
           echo "Using build-tools: $BUILD_TOOLS"
           APKSIGNER="$BUILD_TOOLS/apksigner"
 
-          # Zipalign first
+          # Zipalign first (-P 16: 16 KB page alignment for .so entries,
+          # required on Android 15+ 16 KB page-size devices)
           ZIPALIGN="$BUILD_TOOLS/zipalign"
           ALIGNED_APK=$(echo "$UNSIGNED_APK" | sed 's/-unsigned/-aligned/')
-          "$ZIPALIGN" -f 4 "$UNSIGNED_APK" "$ALIGNED_APK"
+          "$ZIPALIGN" -P 16 -f 4 "$UNSIGNED_APK" "$ALIGNED_APK"
           echo "Aligned APK: $ALIGNED_APK"
 
           # Sign with apksigner
@@ -88,6 +91,7 @@ jobs:
 
           # Verify
           "$APKSIGNER" verify --verbose "$SIGNED_APK"
+          "$ZIPALIGN" -c -P 16 -v 4 "$SIGNED_APK"
           ls -la "$SIGNED_APK"
       - name: Prepare test artifacts
         run: |
@@ -95,7 +99,7 @@ jobs:
           SIGNED_APK=$(find src-tauri/gen/android -name "*-release.apk" ! -name "*unsigned*" | head -1)
           cp "$SIGNED_APK" test-artifacts/LagCrusher-test.apk
           AAB=$(find src-tauri/gen/android -name "*.aab" | head -1)
-          cp "$AAB" test-artifacts/LagCrusher-test.aab
+          if [ -n "$AAB" ]; then cp "$AAB" test-artifacts/LagCrusher-test.aab; fi
           ls -la test-artifacts/
       - name: Upload Android artifacts
         uses: actions/upload-artifact@v4
