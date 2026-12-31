@@ -43,3 +43,7 @@ test/
 # Local preview builds downloaded from CI
 preview-build/
 preview-build-x86_64/
+
+# Android plugin build outputs / generated tauri-android copy
+plugins/crusher-android/android/build/
+plugins/crusher-android/android/.tauri/

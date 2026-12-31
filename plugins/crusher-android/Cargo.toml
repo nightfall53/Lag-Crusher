@@ -1,11 +1,15 @@
 [package]
 name = "crusher-android"
+links = "crusher-android"
 version = "0.1.0"
 edition = "2021"
 description = "Tauri plugin for Lag Crusher Android services"
 
 [lib]
 crate-type = ["staticlib", "cdylib", "rlib"]
+
+[build-dependencies]
+tauri-plugin = { version = "2", features = ["build"] }
 
 [dependencies]
 tauri = { version = "2", features = [] }

@@ -15,11 +15,13 @@ class CrusherTileService : TileService() {
     override fun onClick() {
         super.onClick()
         if (CrusherService.isServiceRunning()) {
-            // Stop the service
+            // Stop the service (plain startService: it is already running in the
+            // foreground, and startForegroundService could trip the
+            // did-not-start-in-time crash on the stop path)
             val intent = Intent(this, CrusherService::class.java).apply {
                 action = CrusherService.ACTION_STOP
             }
-            startForegroundService(intent)
+            startService(intent)
         } else {
             // Start the service
             val intent = Intent(this, CrusherService::class.java).apply {

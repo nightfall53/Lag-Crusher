@@ -3,6 +3,7 @@ package com.lagcrusher.android
 import android.app.*
 import android.content.Context
 import android.content.Intent
+import android.content.pm.ServiceInfo
 import android.graphics.BitmapFactory
 import android.graphics.Color
 import android.os.Build
@@ -31,6 +32,8 @@ class CrusherService : Service() {
             val notification = buildNotification(context, latency, pingCount)
             val manager = context.getSystemService(NotificationManager::class.java)
             manager.notify(NOTIFICATION_ID, notification)
+            // Keep the wake lock alive for long sessions: refresh its timeout.
+            acquireWakeLock(context)
         }
 
         private fun buildNotification(context: Context, latency: String, pingCount: String): Notification {
@@ -45,10 +48,26 @@ class CrusherService : Service() {
                 PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
             )
 
+            val latencyText = when (latency) {
+                "LOST" -> "Lost"
+                "..." -> "Starting…"
+                else -> "$latency ms"
+            }
+
+            // Tapping the notification opens the app
+            val launchIntent = context.packageManager.getLaunchIntentForPackage(context.packageName)
+            val contentPendingIntent = launchIntent?.let {
+                PendingIntent.getActivity(
+                    context, 1, it,
+                    PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
+                )
+            }
+
             return NotificationCompat.Builder(context, CHANNEL_ID)
                 .setContentTitle("Lag Crusher Active")
-                .setContentText("Latency: ${latency}ms · Pings: $pingCount")
+                .setContentText("Latency: $latencyText · Pings: $pingCount")
                 .setSmallIcon(android.R.drawable.ic_menu_send)
+                .setContentIntent(contentPendingIntent)
                 .setOngoing(true)
                 .setSilent(true)
                 .addAction(android.R.drawable.ic_media_pause, "Stop", stopPendingIntent)
@@ -73,12 +92,14 @@ class CrusherService : Service() {
         }
 
         private fun acquireWakeLock(context: Context) {
+            releaseWakeLock()
             val powerManager = context.getSystemService(Context.POWER_SERVICE) as PowerManager
             wakeLock = powerManager.newWakeLock(
                 PowerManager.PARTIAL_WAKE_LOCK,
                 "LagCrusher::PingWakeLock"
             ).apply {
-                acquire(60 * 60 * 1000L) // 1 hour max
+                // 15-minute timeout, refreshed by every notification update
+                acquire(15 * 60 * 1000L)
             }
         }
 

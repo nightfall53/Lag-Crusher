@@ -1,0 +1,13 @@
+# Automatically generated - DO NOT EDIT!
+
+"$schema" = "../../schemas/schema.json"
+
+[[permission]]
+identifier = "allow-stop-crusher"
+description = "Enables the stop_crusher command without any pre-configured scope."
+commands.allow = ["stop_crusher"]
+
+[[permission]]
+identifier = "deny-stop-crusher"
+description = "Denies the stop_crusher command without any pre-configured scope."
+commands.deny = ["stop_crusher"]

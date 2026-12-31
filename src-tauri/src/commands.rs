@@ -25,18 +25,22 @@ impl Default for CrusherState {
 
 #[tauri::command]
 pub fn start_crusher(app: tauri::AppHandle) -> Result<(), String> {
-    let state = app.state::<std::sync::Mutex<CrusherState>>();
-    let mut s = state.lock().map_err(|e| e.to_string())?;
-    s.running = true;
-    Ok(())
+    {
+        let state = app.state::<std::sync::Mutex<CrusherState>>();
+        let mut s = state.lock().map_err(|e| e.to_string())?;
+        s.running = true;
+    }
+    crusher_android::start_crusher(&app)
 }
 
 #[tauri::command]
 pub fn stop_crusher(app: tauri::AppHandle) -> Result<(), String> {
-    let state = app.state::<std::sync::Mutex<CrusherState>>();
-    let mut s = state.lock().map_err(|e| e.to_string())?;
-    s.running = false;
-    Ok(())
+    {
+        let state = app.state::<std::sync::Mutex<CrusherState>>();
+        let mut s = state.lock().map_err(|e| e.to_string())?;
+        s.running = false;
+    }
+    crusher_android::stop_crusher(&app)
 }
 
 #[tauri::command]
@@ -48,13 +52,5 @@ pub fn get_crusher_state(app: tauri::AppHandle) -> Result<CrusherState, String> 
 
 #[tauri::command]
 pub fn update_notification(app: tauri::AppHandle, latency: String, ping_count: String) -> Result<(), String> {
-    #[cfg(target_os = "android")]
-    {
-        use tauri::Emitter;
-        app.emit("notification-update", serde_json::json!({
-            "latency": latency,
-            "pingCount": ping_count
-        })).map_err(|e| e.to_string())?;
-    }
-    Ok(())
+    crusher_android::update_notification(&app, latency, ping_count)
 }
