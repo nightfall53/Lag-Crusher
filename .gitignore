@@ -42,3 +42,4 @@ test/
 
 # Local preview builds downloaded from CI
 preview-build/
+preview-build-x86_64/
