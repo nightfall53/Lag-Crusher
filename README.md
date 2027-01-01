@@ -5,7 +5,7 @@
 <h1 align="center">Lag Crusher</h1>
 
 <p align="center">
-  Keeps your mobile connection awake, with live latency and packet loss stats.
+  Keeps your mobile connection awake, with live latency and packet-loss stats.
 </p>
 
 <p align="center">
@@ -19,23 +19,37 @@
 
 ---
 
-## About
+## Why this exists
 
-Lag Crusher is a small Android app that keeps mobile data connections from going idle. It pings provider endpoints on a timer, so the connection stays awake, and shows live latency, packet loss, and connection quality while it runs.
+There was already an app that did exactly this job. It worked. Then came the ads between you and the one button you pressed, the features moved behind a paywall, and the simple thing stopped being simple.
 
-I built this for myself first. I started from zero knowledge of mobile development and figured most of it out as I went, one problem at a time. The apps that already did this job were paid, and the free versions were full of ads, so I decided to just make my own. No accounts, no ads, and nothing locked behind a subscription.
+So I built my own.
 
-It was mainly built for Hutch SIM users, since that is what I use. The Hutch preset is the one I test every day. Dialog, Mobitel, and Airtel presets are included as well, and I am still working on tuning them properly. If you use a different network, the custom URL option lets you point the app at your own endpoint.
+Here's the honest part: I started with **zero development experience**. I didn't know how to build an Android app, and I didn't know where to start. I just knew I was tired of it. So I learned as I went — breaking things, fixing them, breaking them again — and somehow ended up with Lag Crusher.
 
-## Features
+No investors. No subscriptions. No premium tier. No ads.
 
-- **Provider presets**: Dialog, Mobitel, Hutch, and Airtel, each with optimised ping URLs and automatic fallbacks
-- **Custom endpoints**: ping any URL, with your choice saved locally
-- **Configurable intervals**: 1s, 3s, 5s, or 10s between pings
-- **Live stats**: current and average latency, packet loss, and a simple connection quality rating
-- **Ping log**: a scrollable history of the last 25 pings, with timestamps
-- **Mobile-first UI**: a phone-optimised layout with playful themed interface effects
-- **Tested**: 24 Vitest tests covering the ping and stats logic
+Just an app that does what it's supposed to do.
+
+## What it does
+
+Lag Crusher keeps your mobile data connection active by periodically pinging network-optimised endpoints, and shows live connection stats while it runs — so you can see what's happening instead of hoping for the best.
+
+- **Network presets**: built-in configurations for Dialog, Mobitel, Hutch, and Airtel
+- **Custom endpoints**: ping any URL of your choice, saved locally
+- **Adjustable intervals**: 1s, 3s, 5s, 10s, or 20s between pings
+- **Live statistics**: current latency, average latency, packet loss, and connection quality
+- **Ping history**: your last 25 pings, with timestamps, in a scrollable log
+- **Background running**: a persistent notification and background service keep the crusher going even if you close the app (it stops itself if the network drops)
+- **Quick-settings tile**: start/stop from your Android quick settings panel
+- **No ads, no subscriptions**: none. This is the whole point
+
+## Worth knowing
+
+- This app was originally built around **my own Hutch connection**, and Hutch is still the preset I test daily.
+- Dialog, Mobitel, and Airtel presets are included, but may still need further tuning.
+- Results vary with your carrier, device, and network conditions.
+- Lag Crusher doesn't magically increase your speed or fix poor coverage. It helps keep an idle connection awake through periodic requests, and shows you the numbers.
 
 ## Getting Started
 
@@ -60,13 +74,13 @@ Then open [http://localhost:1420](http://localhost:1420) in your browser.
 ## Usage
 
 1. Select your **service provider** (Dialog, Mobitel, Hutch, or Airtel), or choose **Custom URL**.
-2. If using a custom URL, enter your endpoint. It is saved to `localStorage`.
-3. Choose an **interval**: `1s` for the most responsive pinging, up to `10s` if you want to save battery.
+2. If using a custom URL, enter your endpoint and save it. It's stored locally.
+3. Choose an **interval**: `1s` for the most responsive pinging, up to `20s` for a gentle session keeper.
 4. Tap **START CRUSHER** to begin pinging.
 5. Watch **live latency**, **average latency**, **packet loss**, and **quality** update in real time, and scroll the **ping log** for recent history.
-6. Tap **STOP** to halt pinging.
+6. Tap **STOP** to halt pinging. The persistent notification's Stop button and the quick-settings tile stop it too.
 
-Provider endpoints include fallback URLs, handled automatically in `src/lib/ping.ts`.
+Provider endpoints include fallback URLs, handled automatically in `src/lib/ping.ts`. On Android, the actual pinging runs in the background service (`plugins/crusher-android`), so it keeps going when the app is closed.
 
 ## Development
 
@@ -118,7 +132,8 @@ lag-crusher/
 - **Routing**: TanStack Router with file-based routes under `src/routes/`.
 - **Core logic**: `src/lib/ping.ts` performs fetch-based pings against provider-optimised URLs with fallbacks, and `src/lib/stats.ts` derives latency averages, packet loss, and quality ratings from the ping history.
 - **Native wrapper**: Tauri 2 packages the SPA for Android (`src-tauri/`), with a small Android plugin under `plugins/crusher-android/`.
-- **Data flow**: the main screen owns the ping-interval state, calls `ping.ts` on each tick, accumulates results, and feeds `stats.ts` for display and the ping log.
+- **Background service**: on Android, a foreground service (`CrusherService`) owns the ping loop and the persistent notification, so crushing continues with the app closed. It stops itself when the network drops. The UI polls it for stats while open.
+- **Data flow**: the main screen owns the UI state, starts/stops the service with your provider + interval, and renders the service's reported beats and stats.
 
 No environment variables are required. Custom endpoints and preferences are stored client-side in `localStorage`.
 
@@ -131,7 +146,16 @@ No environment variables are required. Custom endpoints and preferences are stor
 | `tauri` command not found | Install Rust via [rustup.rs](https://rustup.rs), then run `bun install` (the CLI is a dev dependency) |
 | Android build fails (SDK/NDK) | Install Android Studio, set `ANDROID_HOME`, and install the NDK via SDK Manager |
 | Ping fails / high packet loss | Try a different provider preset or a custom URL closer to your network, and check the fallback endpoints in `src/lib/ping.ts` |
+| Crusher stops when I clear recents | On Xiaomi/HyperOS, enable Autostart and set Battery saver to "No restrictions" for Lag Crusher (see the Background Running panel in-app) |
+
+## Contributing
+
+Found a bug or have an idea? Pull requests and suggestions are welcome — especially help tuning the Dialog, Mobitel, and Airtel presets.
 
 ## License
 
-MIT License. See [LICENSE](LICENSE) for details.
+MIT License. See [LICENSE](LICENSE) for details. Free to use and modify — keep it that way.
+
+---
+
+*Made out of frustration. Built from zero. Free, because it should be.*
