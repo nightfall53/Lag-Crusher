@@ -4,12 +4,17 @@ import android.app.*
 import android.content.Context
 import android.content.Intent
 import android.content.pm.ServiceInfo
-import android.graphics.BitmapFactory
 import android.graphics.Color
+import android.net.ConnectivityManager
+import android.net.Network
+import android.net.NetworkCapabilities
 import android.os.Build
 import android.os.IBinder
 import android.os.PowerManager
 import androidx.core.app.NotificationCompat
+import java.net.HttpURLConnection
+import java.net.URL
+import java.util.ArrayDeque
 
 class CrusherService : Service() {
 
@@ -21,25 +26,76 @@ class CrusherService : Service() {
         const val ACTION_UPDATE = "com.lagcrusher.UPDATE"
         const val EXTRA_LATENCY = "latency"
         const val EXTRA_PING_COUNT = "ping_count"
+        const val EXTRA_URLS = "urls"
+        const val EXTRA_INTERVAL_MS = "interval_ms"
 
-        private var isRunning = false
+        private const val PREFS_NAME = "crusher_service"
+        private const val PREF_URLS = "urls"
+        private const val PREF_INTERVAL_MS = "interval_ms"
+        private const val MAX_BEATS = 25
+
+        data class Beat(val ms: Long, val at: Long) // ms = -1 means lost/timeout
+
+        data class Stats(
+            val running: Boolean,
+            val pingCount: Long,
+            val intervalMs: Long,
+            val beats: List<Beat>,
+        )
+
+        @Volatile private var isRunning = false
+        @Volatile private var pingCount: Long = 0
+        @Volatile private var intervalMs: Long = 20_000L
+        @Volatile private var urls: Array<String> = emptyArray()
+        @Volatile private var worker: Thread? = null
         private var wakeLock: PowerManager.WakeLock? = null
 
+        private val beatsLock = Object()
+        private val beats = ArrayDeque<Beat>()
+
         fun isServiceRunning(): Boolean = isRunning
+
+        fun getStats(): Stats = synchronized(beatsLock) {
+            Stats(isRunning, pingCount, intervalMs, beats.toList())
+        }
+
+        fun saveConfig(context: Context, urls: Array<String>, intervalMs: Long) {
+            context.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE).edit()
+                .putString(PREF_URLS, urls.joinToString("\n"))
+                .putLong(PREF_INTERVAL_MS, intervalMs)
+                .apply()
+            this.urls = urls
+            this.intervalMs = intervalMs
+        }
+
+        private fun loadConfig(context: Context) {
+            val prefs = context.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
+            val stored = prefs.getString(PREF_URLS, null)
+            if (!stored.isNullOrEmpty()) {
+                urls = stored.split("\n").toTypedArray()
+            }
+            intervalMs = prefs.getLong(PREF_INTERVAL_MS, 20_000L)
+        }
+
+        private fun recordBeat(ms: Long) {
+            synchronized(beatsLock) {
+                beats.addFirst(Beat(ms, System.currentTimeMillis()))
+                while (beats.size > MAX_BEATS) beats.removeLast()
+            }
+            pingCount++
+        }
 
         fun updateNotification(context: Context, latency: String, pingCount: String) {
             if (!isRunning) return
             val notification = buildNotification(context, latency, pingCount)
             val manager = context.getSystemService(NotificationManager::class.java)
             manager.notify(NOTIFICATION_ID, notification)
-            // Keep the wake lock alive for long sessions: refresh its timeout.
             acquireWakeLock(context)
         }
 
         private fun buildNotification(context: Context, latency: String, pingCount: String): Notification {
             createNotificationChannel(context)
 
-            // Stop action
             val stopIntent = Intent(context, CrusherService::class.java).apply {
                 action = ACTION_STOP
             }
@@ -98,7 +154,7 @@ class CrusherService : Service() {
                 PowerManager.PARTIAL_WAKE_LOCK,
                 "LagCrusher::PingWakeLock"
             ).apply {
-                // 15-minute timeout, refreshed by every notification update
+                // 15-minute timeout, refreshed by every kick
                 acquire(15 * 60 * 1000L)
             }
         }
@@ -111,46 +167,147 @@ class CrusherService : Service() {
         }
     }
 
+    private val connectivityCallback = object : ConnectivityManager.NetworkCallback() {
+        override fun onLost(network: Network) {
+            // The worker loop checks validated connectivity before each kick
+            // and stops cleanly if the network is gone.
+        }
+    }
+
     override fun onBind(intent: Intent): IBinder? = null
 
     override fun onCreate() {
         super.onCreate()
         createNotificationChannel(this)
+        val cm = getSystemService(ConnectivityManager::class.java)
+        try {
+            cm?.registerDefaultNetworkCallback(connectivityCallback)
+        } catch (e: Exception) {
+            // Registration is best-effort; the loop also checks before kicking.
+        }
     }
 
     override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
         when (intent?.action) {
             ACTION_STOP -> {
-                isRunning = false
-                releaseWakeLock()
-                stopForeground(STOP_FOREGROUND_REMOVE)
-                stopSelf()
+                stopCrusherInternal()
                 return START_NOT_STICKY
             }
             ACTION_UPDATE -> {
                 val latency = intent.getStringExtra(EXTRA_LATENCY) ?: "..."
-                val pingCount = intent.getStringExtra(EXTRA_PING_COUNT) ?: "0"
-                updateNotification(this, latency, pingCount)
+                val pingCountExtra = intent.getStringExtra(EXTRA_PING_COUNT) ?: "0"
+                updateNotification(this, latency, pingCountExtra)
                 return START_STICKY
             }
             else -> {
-                // START
+                // START (null intent = sticky restart: reload saved config)
+                val intentUrls = intent?.getStringArrayExtra(EXTRA_URLS)
+                val intentInterval = intent?.getLongExtra(EXTRA_INTERVAL_MS, -1L) ?: -1L
+                if (!intentUrls.isNullOrEmpty() && intentInterval > 0) {
+                    saveConfig(this, intentUrls, intentInterval)
+                } else {
+                    loadConfig(this)
+                }
+                if (urls.isEmpty()) {
+                    stopSelf()
+                    return START_NOT_STICKY
+                }
                 isRunning = true
                 acquireWakeLock(this)
                 val notification = buildNotification(this, "...", "0")
                 if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.UPSIDE_DOWN_CAKE) {
-                    startForeground(NOTIFICATION_ID, notification, ServiceInfo.FOREGROUND_SERVICE_TYPE_DATA_SYNC)
+                    startForeground(
+                        NOTIFICATION_ID, notification,
+                        ServiceInfo.FOREGROUND_SERVICE_TYPE_SPECIAL_USE
+                    )
                 } else {
                     startForeground(NOTIFICATION_ID, notification)
                 }
+                startWorkerIfNeeded()
                 return START_STICKY
             }
         }
     }
 
+    private fun startWorkerIfNeeded() {
+        if (worker?.isAlive == true) return
+        worker = Thread({ workerLoop() }, "CrusherKickLoop").apply {
+            isDaemon = true
+            start()
+        }
+    }
+
+    private fun isNetworkOk(): Boolean {
+        val cm = getSystemService(ConnectivityManager::class.java) ?: return false
+        val network = cm.activeNetwork ?: return false
+        val caps = cm.getNetworkCapabilities(network) ?: return false
+        return caps.hasCapability(NetworkCapabilities.NET_CAPABILITY_VALIDATED)
+    }
+
+    private fun kickOnce(): Long {
+        // Returns latency in ms, or -1 when every URL failed.
+        for (url in urls) {
+            var connection: HttpURLConnection? = null
+            try {
+                val startedAt = System.nanoTime()
+                connection = (URL(url).openConnection() as HttpURLConnection).apply {
+                    requestMethod = "GET"
+                    connectTimeout = 3000
+                    readTimeout = 5000
+                    instanceFollowRedirects = true
+                    setRequestProperty("User-Agent", "LagCrusher/1.3 Android")
+                }
+                // Reading the response code waits for response headers (TTFB),
+                // matching Hutch-Kick's reqwest send() timing semantics.
+                connection.responseCode
+                return (System.nanoTime() - startedAt) / 1_000_000
+            } catch (e: Exception) {
+                // Try the next fallback URL
+            } finally {
+                connection?.disconnect()
+            }
+        }
+        return -1L
+    }
+
+    private fun workerLoop() {
+        while (isRunning) {
+            if (!isNetworkOk()) {
+                // No validated network (data off / Wi-Fi off / airplane mode):
+                // stop cleanly instead of spinning retries.
+                stopCrusherInternal()
+                break
+            }
+            val ms = kickOnce()
+            recordBeat(ms)
+            updateNotification(this, if (ms < 0) "LOST" else ms.toString(), pingCount.toString())
+            try {
+                Thread.sleep(intervalMs)
+            } catch (e: InterruptedException) {
+                break
+            }
+        }
+    }
+
+    private fun stopCrusherInternal() {
+        isRunning = false
+        worker?.interrupt()
+        worker = null
+        releaseWakeLock()
+        stopForeground(STOP_FOREGROUND_REMOVE)
+        stopSelf()
+    }
+
     override fun onDestroy() {
         isRunning = false
+        worker?.interrupt()
+        worker = null
         releaseWakeLock()
+        try {
+            getSystemService(ConnectivityManager::class.java)?.unregisterNetworkCallback(connectivityCallback)
+        } catch (e: Exception) {
+            // Not registered (or already unregistered) — nothing to clean up.
+        }
         super.onDestroy()
     }
 }

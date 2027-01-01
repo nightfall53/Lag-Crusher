@@ -13,6 +13,9 @@ pub fn run() {
             commands::stop_crusher,
             commands::get_crusher_state,
             commands::update_notification,
+            commands::get_crusher_stats,
+            commands::open_battery_settings,
+            commands::open_app_details,
         ])
         .run(tauri::generate_context!())
         .expect("error while running tauri application");

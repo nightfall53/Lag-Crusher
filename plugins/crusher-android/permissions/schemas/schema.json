@@ -295,6 +295,42 @@
       "type": "string",
       "oneOf": [
         {
+          "description": "Enables the get_crusher_stats command without any pre-configured scope.",
+          "type": "string",
+          "const": "allow-get-crusher-stats",
+          "markdownDescription": "Enables the get_crusher_stats command without any pre-configured scope."
+        },
+        {
+          "description": "Denies the get_crusher_stats command without any pre-configured scope.",
+          "type": "string",
+          "const": "deny-get-crusher-stats",
+          "markdownDescription": "Denies the get_crusher_stats command without any pre-configured scope."
+        },
+        {
+          "description": "Enables the open_app_details command without any pre-configured scope.",
+          "type": "string",
+          "const": "allow-open-app-details",
+          "markdownDescription": "Enables the open_app_details command without any pre-configured scope."
+        },
+        {
+          "description": "Denies the open_app_details command without any pre-configured scope.",
+          "type": "string",
+          "const": "deny-open-app-details",
+          "markdownDescription": "Denies the open_app_details command without any pre-configured scope."
+        },
+        {
+          "description": "Enables the open_battery_settings command without any pre-configured scope.",
+          "type": "string",
+          "const": "allow-open-battery-settings",
+          "markdownDescription": "Enables the open_battery_settings command without any pre-configured scope."
+        },
+        {
+          "description": "Denies the open_battery_settings command without any pre-configured scope.",
+          "type": "string",
+          "const": "deny-open-battery-settings",
+          "markdownDescription": "Denies the open_battery_settings command without any pre-configured scope."
+        },
+        {
           "description": "Enables the start_crusher command without any pre-configured scope.",
           "type": "string",
           "const": "allow-start-crusher",

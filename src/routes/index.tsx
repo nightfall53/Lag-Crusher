@@ -137,6 +137,8 @@ function PingerScreen() {
   const [customUrl, setCustomUrl] = useState("");
   const [savedUrl, setSavedUrl] = useState("");
   const [running, setRunning] = useState(false);
+  const [nativeMode, setNativeMode] = useState<boolean | null>(null);
+  const [batteryExempt, setBatteryExempt] = useState(false);
   const [beats, setBeats] = useState<Beat[]>([]);
   const [bgLetters, setBgLetters] = useState<BgLetter[]>(() => makeBgLetters());
   const bgLettersRef = useRef(bgLetters);
@@ -238,8 +240,47 @@ function PingerScreen() {
     return p?.urls ?? [];
   }, [provider, savedUrl, customUrl]);
 
+  // Native mode: the Android service owns the kick loop; poll its stats.
+  // Browser preview (no native plugin): fall back to the JS loop below.
   useEffect(() => {
-    if (!running) return;
+    if (nativeMode === false) return;
+    let alive = true;
+    const poll = async () => {
+      try {
+        const stats = await invoke<{
+          running: boolean;
+          pingCount: number;
+          intervalMs: number;
+          batteryExempt: boolean;
+          beats: { ms: number; at: number }[];
+        }>("get_crusher_stats");
+        if (!alive) return;
+        setNativeMode(true);
+        setRunning(stats.running);
+        setCount(stats.pingCount);
+        setBatteryExempt(stats.batteryExempt);
+        setBeats(
+          stats.beats.map((b) => ({
+            id: b.at,
+            ms: b.ms < 0 ? null : b.ms,
+            at: new Date(b.at).toLocaleTimeString(),
+          })),
+        );
+      } catch {
+        if (alive) setNativeMode(false);
+      }
+    };
+    poll();
+    const id = setInterval(poll, 2000);
+    return () => {
+      alive = false;
+      clearInterval(id);
+    };
+  }, [nativeMode]);
+
+  // JS ping loop — browser preview fallback only (never in native mode).
+  useEffect(() => {
+    if (!running || nativeMode !== false) return;
     const targets = getTargets();
     if (targets.length === 0) return;
 
@@ -252,10 +293,6 @@ function PingerScreen() {
       const id = ++seq.current;
       setBeats((prev) => [{ id, ms, at: new Date().toLocaleTimeString() }, ...prev.slice(0, 24)]);
       setCount((c) => c + 1);
-      invoke("update_notification", {
-        latency: ms === null ? "LOST" : String(ms),
-        pingCount: String(seq.current),
-      }).catch(() => {});
       timer.current = setTimeout(loop, Number(intervalRef.current));
     };
 
@@ -264,9 +301,8 @@ function PingerScreen() {
     return () => {
       alive = false;
       if (timer.current) clearTimeout(timer.current);
-      invoke("stop_crusher").catch(() => {});
     };
-  }, [running, getTargets]);
+  }, [running, getTargets, nativeMode]);
 
   useEffect(() => {
     if (!running) return;
@@ -398,7 +434,10 @@ function PingerScreen() {
                 const next = !running;
                 setRunning(next);
                 if (next) {
-                  invoke("start_crusher").catch(() => {});
+                  invoke("start_crusher", {
+                    urls: getTargets(),
+                    intervalMs: Number(interval),
+                  }).catch(() => {});
                 } else {
                   invoke("stop_crusher").catch(() => {});
                 }
@@ -456,6 +495,43 @@ function PingerScreen() {
               </div>
             );
           })}
+        </section>
+
+        <section className="panel mt-5 px-4 py-3">
+          <h2 className="font-slab text-paper/70 text-sm tracking-[0.35em] uppercase">
+            Background Running
+          </h2>
+          <p className="text-muted-foreground mt-1 text-xs">
+            The crusher keeps pinging from its background service — even if you clear it from
+            recents. Stop it from here, the notification, or the quick-settings tile. It stops
+            itself if the network drops.
+          </p>
+          <div className="mt-3 flex gap-2">
+            <button
+              type="button"
+              onClick={(e) => {
+                drama(e);
+                invoke("open_battery_settings").catch(() => {});
+              }}
+              className="border-paper/40 font-slab bg-ink px-3 py-2 text-xs tracking-widest uppercase transition-transform active:scale-95"
+            >
+              Battery: {batteryExempt ? "No restrictions" : "Allow background"}
+            </button>
+            <button
+              type="button"
+              onClick={(e) => {
+                drama(e);
+                invoke("open_app_details").catch(() => {});
+              }}
+              className="border-paper/40 font-slab bg-ink px-3 py-2 text-xs tracking-widest uppercase transition-transform active:scale-95"
+            >
+              Autostart settings
+            </button>
+          </div>
+          <p className="text-paper/40 mt-2 text-[10px]">
+            On Xiaomi/HyperOS, enable Autostart and set Battery saver to “No restrictions” —
+            otherwise the system may kill the crusher when you clear recents.
+          </p>
         </section>
 
         <section className="mt-6">
