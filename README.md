@@ -21,11 +21,11 @@
 
 ## Why this exists
 
-There was already an app that did exactly this job. It worked. Then came the ads between you and the one button you pressed, the features moved behind a paywall, and the simple thing stopped being simple.
+There was already an app that did exactly this job. It worked. Then it got ads shoved in your face, the useful stuff moved behind a paywall, and something that used to take two taps started taking ten.
 
 So I built my own.
 
-Here's the honest part: I started with **zero development experience**. I didn't know how to build an Android app, and I didn't know where to start. I just knew I was tired of it. So I learned as I went — breaking things, fixing them, breaking them again — and somehow ended up with Lag Crusher.
+Honest part: I started with **zero development experience**. I didn't know how to build an Android app. I didn't even know where to start. I just knew I was tired of it. So I started learning. Breaking things, fixing them, breaking them again. Somehow that turned into Lag Crusher.
 
 No investors. No subscriptions. No premium tier. No ads.
 
@@ -33,7 +33,7 @@ Just an app that does what it's supposed to do.
 
 ## What it does
 
-Lag Crusher keeps your mobile data connection active by periodically pinging network-optimised endpoints, and shows live connection stats while it runs — so you can see what's happening instead of hoping for the best.
+Lag Crusher keeps your mobile data connection active by pinging network-optimised endpoints every so often, and it shows live connection stats while it runs. So you can actually see what's happening instead of just hoping for the best.
 
 - **Network presets**: built-in configurations for Dialog, Mobitel, Hutch, and Airtel
 - **Custom endpoints**: ping any URL of your choice, saved locally
@@ -46,10 +46,10 @@ Lag Crusher keeps your mobile data connection active by periodically pinging net
 
 ## Worth knowing
 
-- This app was originally built around **my own Hutch connection**, and Hutch is still the preset I test daily.
+- I built this around **my own Hutch connection** first, so Hutch is still the preset I test every day.
 - Dialog, Mobitel, and Airtel presets are included, but may still need further tuning.
 - Results vary with your carrier, device, and network conditions.
-- Lag Crusher doesn't magically increase your speed or fix poor coverage. It helps keep an idle connection awake through periodic requests, and shows you the numbers.
+- It won't magically make your internet faster or fix bad coverage either. It just keeps the connection from going to sleep, and shows you the real numbers.
 
 ## Getting Started
 
@@ -150,11 +150,11 @@ No environment variables are required. Custom endpoints and preferences are stor
 
 ## Contributing
 
-Found a bug or have an idea? Pull requests and suggestions are welcome — especially help tuning the Dialog, Mobitel, and Airtel presets.
+Found a bug or have an idea? Pull requests and suggestions are welcome. If you want to help tune the Dialog, Mobitel, or Airtel presets, even better.
 
 ## License
 
-MIT License. See [LICENSE](LICENSE) for details. Free to use and modify — keep it that way.
+MIT License. See [LICENSE](LICENSE) for details. Free to use and modify. Keep it that way.
 
 ---
 
