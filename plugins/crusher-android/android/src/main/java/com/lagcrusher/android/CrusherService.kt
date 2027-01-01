@@ -245,10 +245,15 @@ class CrusherService : Service() {
     }
 
     private fun isNetworkOk(): Boolean {
-        val cm = getSystemService(ConnectivityManager::class.java) ?: return false
-        val network = cm.activeNetwork ?: return false
-        val caps = cm.getNetworkCapabilities(network) ?: return false
-        return caps.hasCapability(NetworkCapabilities.NET_CAPABILITY_VALIDATED)
+        return try {
+            val cm = getSystemService(ConnectivityManager::class.java) ?: return false
+            val network = cm.activeNetwork ?: return false
+            val caps = cm.getNetworkCapabilities(network) ?: return false
+            caps.hasCapability(NetworkCapabilities.NET_CAPABILITY_VALIDATED)
+        } catch (e: Exception) {
+            // Never let a connectivity-check failure crash the process.
+            false
+        }
     }
 
     private fun kickOnce(): Long {
@@ -285,9 +290,17 @@ class CrusherService : Service() {
                 stopCrusherInternal()
                 break
             }
-            val ms = kickOnce()
+            val ms = try {
+                kickOnce()
+            } catch (e: Exception) {
+                -1L
+            }
             recordBeat(ms)
-            updateNotification(this, if (ms < 0) "LOST" else ms.toString(), pingCount.toString())
+            try {
+                updateNotification(this, if (ms < 0) "LOST" else ms.toString(), pingCount.toString())
+            } catch (e: Exception) {
+                // Notification update failure must not kill the loop or process.
+            }
             try {
                 Thread.sleep(intervalMs)
             } catch (e: InterruptedException) {
