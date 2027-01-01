@@ -64,8 +64,7 @@ jobs:
       - name: Install Tauri CLI
         if: steps.cache-tauri.outputs.cache-hit != 'true'
         run: cargo install tauri-cli --version "^2"
-      - name: Init Android project
-        run: cargo tauri android init
+      # Android project is committed under src-tauri/gen/android (no init step)
       - name: Build Android APK (arm64 preview only)
         env:
           ANDROID_KEYSTORE_PATH: ${{ github.workspace }}/test-key.jks

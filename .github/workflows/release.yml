@@ -82,8 +82,7 @@ jobs:
           file $GITHUB_WORKSPACE/release-key.jks
       - name: Install Tauri CLI
         run: cargo install tauri-cli --version "^2"
-      - name: Init Android project
-        run: cargo tauri android init
+      # Android project is committed under src-tauri/gen/android (no init step)
       - name: Build Android APK
         env:
           ANDROID_KEYSTORE_PATH: ${{ github.workspace }}/release-key.jks

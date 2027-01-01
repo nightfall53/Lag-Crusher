@@ -18,8 +18,10 @@ dist-ssr
 
 # Rust / Tauri
 src-tauri/target/
-src-tauri/gen/
 build-output/
+
+# Generated Android project is committed (template .gitignore handles its build outputs)
+src-tauri/gen/android/.kotlin/
 
 # Wrangler / Cloudflare
 .wrangler/
