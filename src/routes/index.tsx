@@ -132,8 +132,22 @@ function makeBgLetters(): BgLetter[] {
 function PingerScreen() {
   const drama = useDramatic();
   const { backBurst } = useJojoFx();
-  const [provider, setProvider] = useState("dialog");
-  const [interval, setInterval_] = useState("3000");
+  const [provider, setProvider] = useState(() => {
+    try {
+      const v = localStorage.getItem("lagcrusher-provider");
+      return v && PROVIDERS.some((p) => p.value === v) ? v : "dialog";
+    } catch {
+      return "dialog";
+    }
+  });
+  const [interval, setInterval_] = useState(() => {
+    try {
+      const v = localStorage.getItem("lagcrusher-interval");
+      return v && INTERVALS.some((i) => i.value === v) ? v : "3000";
+    } catch {
+      return "3000";
+    }
+  });
   const [customUrl, setCustomUrl] = useState("");
   const [savedUrl, setSavedUrl] = useState("");
   const [running, setRunning] = useState(false);
@@ -224,6 +238,18 @@ function PingerScreen() {
   }, [interval]);
 
   useEffect(() => {
+    try {
+      localStorage.setItem("lagcrusher-provider", provider);
+    } catch {}
+  }, [provider]);
+
+  useEffect(() => {
+    try {
+      localStorage.setItem("lagcrusher-interval", interval);
+    } catch {}
+  }, [interval]);
+
+  useEffect(() => {
     const stored = localStorage.getItem("stand-pinger-url");
     if (stored) {
       setSavedUrl(stored);
@@ -242,6 +268,7 @@ function PingerScreen() {
 
   // Native mode: the Android service owns the kick loop; poll its stats.
   // Browser preview (no native plugin): fall back to the JS loop below.
+  const prevRunningRef = useRef(false);
   useEffect(() => {
     if (nativeMode === false) return;
     let alive = true;
@@ -252,10 +279,32 @@ function PingerScreen() {
           pingCount: number;
           intervalMs: number;
           batteryExempt: boolean;
+          urls: string[];
           beats: { ms: number; at: number }[];
         }>("get_crusher_stats");
         if (!alive) return;
         setNativeMode(true);
+        // On a fresh "running" observation (app reopened / tile-started),
+        // sync the UI selections to what the service is actually running.
+        if (stats.running && !prevRunningRef.current) {
+          if (stats.intervalMs > 0) setInterval_(String(stats.intervalMs));
+          if (stats.urls?.length) {
+            const match = PROVIDERS.find(
+              (p) => p.value !== "custom" && stats.urls.some((u) => p.urls.includes(u)),
+            );
+            if (match) {
+              setProvider(match.value);
+            } else {
+              setProvider("custom");
+              const first = stats.urls[0];
+              if (first) {
+                setSavedUrl(first);
+                setCustomUrl(first);
+              }
+            }
+          }
+        }
+        prevRunningRef.current = stats.running;
         setRunning(stats.running);
         setCount(stats.pingCount);
         setBatteryExempt(stats.batteryExempt);
@@ -277,6 +326,30 @@ function PingerScreen() {
       clearInterval(id);
     };
   }, [nativeMode]);
+
+  // Changing provider/interval while running reconfigures the live service.
+  const applyProvider = (p: string) => {
+    setProvider(p);
+    if (!running) return;
+    const urls =
+      p === "custom"
+        ? savedUrl
+          ? [savedUrl]
+          : []
+        : (PROVIDERS.find((x) => x.value === p)?.urls ?? []);
+    if (urls.length) {
+      invoke("start_crusher", { urls, intervalMs: Number(interval) }).catch(() => {});
+    }
+  };
+
+  const applyInterval = (iv: string) => {
+    setInterval_(iv);
+    if (!running) return;
+    const urls = getTargets();
+    if (urls.length) {
+      invoke("start_crusher", { urls, intervalMs: Number(iv) }).catch(() => {});
+    }
+  };
 
   // JS ping loop — browser preview fallback only (never in native mode).
   useEffect(() => {
@@ -380,7 +453,7 @@ function PingerScreen() {
             label="Service Provider"
             value={provider}
             options={PROVIDERS}
-            onChange={setProvider}
+            onChange={applyProvider}
             accent="magenta"
           />
 
@@ -403,6 +476,12 @@ function PingerScreen() {
                   if (!clean) return;
                   localStorage.setItem("stand-pinger-url", clean);
                   setSavedUrl(clean);
+                  if (running) {
+                    invoke("start_crusher", {
+                      urls: [clean],
+                      intervalMs: Number(interval),
+                    }).catch(() => {});
+                  }
                 }}
                 className="bg-cyan text-ink font-display mt-3 w-full border-2 border-black py-2 text-sm uppercase transition-transform active:scale-95"
               >
@@ -416,7 +495,7 @@ function PingerScreen() {
             label="Interval Delay"
             value={interval}
             options={INTERVALS}
-            onChange={setInterval_}
+            onChange={applyInterval}
             accent="cyan"
           />
         </section>

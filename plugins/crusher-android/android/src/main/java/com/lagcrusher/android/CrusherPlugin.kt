@@ -92,6 +92,7 @@ class CrusherPlugin(private val activity: Activity): Plugin(activity) {
             put("pingCount", stats.pingCount)
             put("intervalMs", stats.intervalMs)
             put("batteryExempt", batteryExempt)
+            put("urls", JSONArray(stats.urls))
             put("beats", beats)
         }
         invoke.resolve(ret)

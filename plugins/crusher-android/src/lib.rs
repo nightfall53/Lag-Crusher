@@ -32,6 +32,7 @@ pub struct CrusherStats {
     pub ping_count: u64,
     pub interval_ms: u64,
     pub battery_exempt: bool,
+    pub urls: Vec<String>,
     pub beats: Vec<Beat>,
 }
 
@@ -100,6 +101,7 @@ pub fn get_crusher_stats<R: Runtime>(app: &tauri::AppHandle<R>) -> Result<Crushe
         ping_count: 0,
         interval_ms: 0,
         battery_exempt: false,
+        urls: Vec::new(),
         beats: Vec::new(),
     })
 }

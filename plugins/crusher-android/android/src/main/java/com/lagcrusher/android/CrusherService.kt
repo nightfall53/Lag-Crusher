@@ -41,6 +41,7 @@ class CrusherService : Service() {
             val pingCount: Long,
             val intervalMs: Long,
             val beats: List<Beat>,
+            val urls: List<String>,
         )
 
         @Volatile private var isRunning = false
@@ -56,7 +57,7 @@ class CrusherService : Service() {
         fun isServiceRunning(): Boolean = isRunning
 
         fun getStats(): Stats = synchronized(beatsLock) {
-            Stats(isRunning, pingCount, intervalMs, beats.toList())
+            Stats(isRunning, pingCount, intervalMs, beats.toList(), urls.toList())
         }
 
         fun saveConfig(context: Context, urls: Array<String>, intervalMs: Long) {
