@@ -25,9 +25,7 @@ There was already an app that did exactly this job. It worked. Then it got ads s
 
 So I built my own.
 
-Honest part: I started with **zero development experience**. I didn't know how to build an Android app. I didn't even know where to start. I just knew I was tired of it. So I started learning. Breaking things, fixing them, breaking them again. Somehow that turned into Lag Crusher.
-
-No investors. No subscriptions. No premium tier. No ads.
+No subscriptions. No premium tier. No ads.
 
 Just an app that does what it's supposed to do.
 
