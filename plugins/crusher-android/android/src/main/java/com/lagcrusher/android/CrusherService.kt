@@ -73,6 +73,13 @@ class CrusherService : Service() {
             val stored = prefs.getString(PREF_URLS, null)
             if (!stored.isNullOrEmpty()) {
                 urls = stored.split("\n").toTypedArray()
+            } else if (urls.isEmpty()) {
+                // Tile-first start (no in-app config yet): Hutch defaults,
+                // matching Hutch-Kick's login-page kick every 20s.
+                urls = arrayOf(
+                    "https://selfcare.hutch.lk/selfcare/login.html",
+                    "https://hutch.lk/favicon.ico"
+                )
             }
             intervalMs = prefs.getLong(PREF_INTERVAL_MS, 20_000L)
         }
