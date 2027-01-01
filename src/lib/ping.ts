@@ -5,7 +5,9 @@ export async function pingUrl(url: string): Promise<number | null> {
   const start = performance.now();
   try {
     await fetch(`${url}${url.includes("?") ? "&" : "?"}_z=${Date.now()}`, {
-      mode: "cors",
+      // Providers don't send CORS headers, so "cors" mode would be blocked by
+      // the browser/WebView. "no-cors" resolves opaquely — we only need timing.
+      mode: "no-cors",
       cache: "no-store",
       signal: controller.signal,
     });

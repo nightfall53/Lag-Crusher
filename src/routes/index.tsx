@@ -49,7 +49,7 @@ const PROVIDERS: ProviderOption[] = [
     value: "hutch",
     label: "Hutch",
     sub: "Hutchison · optimized nodes",
-    urls: ["https://hutch.lk/favicon.ico", "https://selfcare.hutch.lk/favicon.ico"],
+    urls: ["https://selfcare.hutch.lk/selfcare/login.html", "https://hutch.lk/favicon.ico"],
   },
   {
     value: "airtel",
@@ -65,6 +65,7 @@ const INTERVALS: Option[] = [
   { value: "3000", label: "3 Seconds", sub: "Balanced" },
   { value: "5000", label: "5 Seconds", sub: "Steady" },
   { value: "10000", label: "10 Seconds", sub: "Battery saver" },
+  { value: "20000", label: "20 Seconds", sub: "Session keeper" },
 ];
 
 type Beat = { id: number; ms: number | null; at: string };
@@ -445,12 +446,16 @@ function PingerScreen() {
             { k: "Average", v: avg === null ? "—" : `${avg}ms` },
             { k: "Loss", v: `${loss}%` },
             { k: "Quality", v: QUALITY_LABELS[quality] },
-          ].map((s) => (
-            <div key={s.k} className="panel px-2 py-3 text-center">
-              <p className="font-display text-gold truncate text-lg">{s.v}</p>
-              <p className="font-slab text-paper/60 text-xs tracking-[0.2em] uppercase">{s.k}</p>
-            </div>
-          ))}
+          ].map((s) => {
+            const len = s.v.length;
+            const sizeClass = len <= 4 ? "text-lg" : len <= 6 ? "text-base" : "text-sm";
+            return (
+              <div key={s.k} className="panel px-2 py-3 text-center">
+                <p className={`font-display text-gold truncate ${sizeClass}`}>{s.v}</p>
+                <p className="font-slab text-paper/60 text-xs tracking-[0.2em] uppercase">{s.k}</p>
+              </div>
+            );
+          })}
         </section>
 
         <section className="mt-6">
