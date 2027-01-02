@@ -11,6 +11,7 @@ import android.net.NetworkCapabilities
 import android.os.Build
 import android.os.IBinder
 import android.os.PowerManager
+import android.util.Log
 import androidx.core.app.NotificationCompat
 import java.net.HttpURLConnection
 import java.net.URL
@@ -194,8 +195,14 @@ class CrusherService : Service() {
 
     override fun onBind(intent: Intent): IBinder? = null
 
+    override fun onTaskRemoved(rootIntent: Intent?) {
+        Log.i("CrusherService", "onTaskRemoved (service intended to continue)")
+        super.onTaskRemoved(rootIntent)
+    }
+
     override fun onCreate() {
         super.onCreate()
+        Log.i("CrusherService", "onCreate")
         createNotificationChannel(this)
         val cm = getSystemService(ConnectivityManager::class.java)
         try {
@@ -206,6 +213,7 @@ class CrusherService : Service() {
     }
 
     override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
+        Log.i("CrusherService", "onStartCommand action=${intent?.action}")
         when (intent?.action) {
             ACTION_STOP -> {
                 stopCrusherInternal()
@@ -295,8 +303,10 @@ class CrusherService : Service() {
     }
 
     private fun workerLoop() {
+        Log.i("CrusherService", "workerLoop started urls=${urls.size} intervalMs=$intervalMs")
         while (isRunning) {
             if (!isNetworkOk()) {
+                Log.i("CrusherService", "workerLoop: no validated network, auto-stopping")
                 // No validated network (data off / Wi-Fi off / airplane mode):
                 // stop cleanly instead of spinning retries.
                 stopCrusherInternal()
@@ -322,6 +332,7 @@ class CrusherService : Service() {
     }
 
     private fun stopCrusherInternal() {
+        Log.i("CrusherService", "stopCrusherInternal")
         // Real stops (button, tile, notification action, network loss) clear
         // the desire flag. Process death (recents kill) never reaches here,
         // so the flag survives and the next launch can auto-resume.
@@ -335,6 +346,7 @@ class CrusherService : Service() {
     }
 
     override fun onDestroy() {
+        Log.i("CrusherService", "onDestroy")
         isRunning = false
         worker?.interrupt()
         worker = null
