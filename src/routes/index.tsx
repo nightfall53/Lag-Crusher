@@ -296,6 +296,7 @@ function PingerScreen() {
   // Native mode: the Android service owns the kick loop; poll its stats.
   // Browser preview (no native plugin): fall back to the JS loop below.
   const prevRunningRef = useRef(false);
+  const restartTriedRef = useRef(false);
   useEffect(() => {
     if (nativeMode === false) return;
     let alive = true;
@@ -306,6 +307,7 @@ function PingerScreen() {
           pingCount: number;
           intervalMs: number;
           batteryExempt: boolean;
+          desiredRunning: boolean;
           urls: string[];
           beats: { ms: number; at: number }[];
         }>("get_crusher_stats");
@@ -333,6 +335,18 @@ function PingerScreen() {
         }
         prevRunningRef.current = stats.running;
         setRunning(stats.running);
+        // Auto-resume: process was killed (e.g. recents swipe on HyperOS) while
+        // the crusher was desired-running. Restart it once per launch. Real
+        // stops clear the desired flag natively, so this never overrides them.
+        if (!stats.running && stats.desiredRunning && !restartTriedRef.current) {
+          restartTriedRef.current = true;
+          const urls = getTargets();
+          if (urls.length) {
+            invoke("start_crusher", { urls, intervalMs: Number(intervalRef.current) }).catch(
+              () => {},
+            );
+          }
+        }
         setCount(stats.pingCount);
         setBatteryExempt(stats.batteryExempt);
         setBeats(

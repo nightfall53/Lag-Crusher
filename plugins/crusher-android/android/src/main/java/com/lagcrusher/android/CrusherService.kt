@@ -32,6 +32,7 @@ class CrusherService : Service() {
         private const val PREFS_NAME = "crusher_service"
         private const val PREF_URLS = "urls"
         private const val PREF_INTERVAL_MS = "interval_ms"
+        private const val PREF_DESIRED_RUNNING = "desired_running"
         private const val MAX_BEATS = 25
 
         data class Beat(val ms: Long, val at: Long) // ms = -1 means lost/timeout
@@ -42,6 +43,7 @@ class CrusherService : Service() {
             val intervalMs: Long,
             val beats: List<Beat>,
             val urls: List<String>,
+            val desiredRunning: Boolean,
         )
 
         @Volatile private var isRunning = false
@@ -56,8 +58,16 @@ class CrusherService : Service() {
 
         fun isServiceRunning(): Boolean = isRunning
 
-        fun getStats(): Stats = synchronized(beatsLock) {
-            Stats(isRunning, pingCount, intervalMs, beats.toList(), urls.toList())
+        fun getStats(context: Context): Stats = synchronized(beatsLock) {
+            val desired = context.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
+                .getBoolean(PREF_DESIRED_RUNNING, false)
+            Stats(isRunning, pingCount, intervalMs, beats.toList(), urls.toList(), desired)
+        }
+
+        fun saveDesiredRunning(context: Context, desired: Boolean) {
+            context.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE).edit()
+                .putBoolean(PREF_DESIRED_RUNNING, desired)
+                .apply()
         }
 
         fun saveConfig(context: Context, urls: Array<String>, intervalMs: Long) {
@@ -205,7 +215,7 @@ class CrusherService : Service() {
                 val latency = intent.getStringExtra(EXTRA_LATENCY) ?: "..."
                 val pingCountExtra = intent.getStringExtra(EXTRA_PING_COUNT) ?: "0"
                 updateNotification(this, latency, pingCountExtra)
-                return START_STICKY
+                return START_REDELIVER_INTENT
             }
             else -> {
                 // START (null intent = sticky restart: reload saved config)
@@ -220,6 +230,7 @@ class CrusherService : Service() {
                     stopSelf()
                     return START_NOT_STICKY
                 }
+                saveDesiredRunning(this, true)
                 isRunning = true
                 acquireWakeLock(this)
                 val notification = buildNotification(this, "...", "0")
@@ -232,7 +243,7 @@ class CrusherService : Service() {
                     startForeground(NOTIFICATION_ID, notification)
                 }
                 startWorkerIfNeeded()
-                return START_STICKY
+                return START_REDELIVER_INTENT
             }
         }
     }
@@ -311,6 +322,10 @@ class CrusherService : Service() {
     }
 
     private fun stopCrusherInternal() {
+        // Real stops (button, tile, notification action, network loss) clear
+        // the desire flag. Process death (recents kill) never reaches here,
+        // so the flag survives and the next launch can auto-resume.
+        saveDesiredRunning(this, false)
         isRunning = false
         worker?.interrupt()
         worker = null
