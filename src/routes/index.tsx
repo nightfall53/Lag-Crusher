@@ -159,6 +159,14 @@ function PingerScreen() {
   const [running, setRunning] = useState(false);
   const [nativeMode, setNativeMode] = useState<boolean | null>(null);
   const [batteryExempt, setBatteryExempt] = useState(false);
+  const [showTip, setShowTip] = useState(false);
+
+  const dismissTip = () => {
+    try {
+      localStorage.setItem("lagcrusher-seen-recents-tip", "1");
+    } catch {}
+    setShowTip(false);
+  };
   const [updateInfo, setUpdateInfo] = useState<UpdateInfo | null>(null);
 
   // Check GitHub for a newer release (once per launch, dismissible per version)
@@ -604,6 +612,11 @@ function PingerScreen() {
                     urls: getTargets(),
                     intervalMs: Number(interval),
                   }).catch(() => {});
+                  try {
+                    if (!localStorage.getItem("lagcrusher-seen-recents-tip")) setShowTip(true);
+                  } catch {
+                    setShowTip(true);
+                  }
                 } else {
                   invoke("stop_crusher").catch(() => {});
                 }
@@ -695,8 +708,9 @@ function PingerScreen() {
             </button>
           </div>
           <p className="text-paper/40 mt-2 text-[10px]">
-            On Xiaomi/HyperOS, enable Autostart and set Battery saver to “No restrictions” —
-            otherwise the system may kill the crusher when you clear recents.
+            On Xiaomi/HyperOS, enable Autostart, set Battery saver to “No restrictions”, and lock
+            Lag Crusher in recents (pull down its card, tap the padlock). Otherwise the system
+            may kill the crusher when you clear recents.
           </p>
         </section>
 
@@ -750,6 +764,49 @@ function PingerScreen() {
           ゴゴゴ · Keep the app open in the background to hold the connection.
         </p>
       </div>
+
+      {showTip && (
+        <div
+          className="fixed inset-0 z-[60] flex items-center justify-center bg-black/70 px-5"
+          onClick={dismissTip}
+        >
+          <div
+            className="panel animate-stamp w-full max-w-sm p-5"
+            onClick={(e) => e.stopPropagation()}
+          >
+            <p className="font-display text-gold text-lg tracking-wide">KEEP IT ALIVE</p>
+            <p className="font-jp text-paper/50 mt-1 text-[10px]">背景で生き続けろ</p>
+            <p className="text-paper/80 mt-3 text-sm leading-relaxed">
+              Some phones (especially Xiaomi/HyperOS) kill background apps when you clear them
+              from recents. That stops the crusher and removes its notification too.
+            </p>
+            <p className="text-paper/80 mt-2 text-sm leading-relaxed">
+              To keep it running: open recents, pull down on Lag Crusher and tap the{" "}
+              <span className="text-gold">padlock</span>. Also keep battery saver on{" "}
+              <span className="text-gold">No restrictions</span>.
+            </p>
+            <div className="mt-4 flex gap-2">
+              <button
+                type="button"
+                onClick={() => {
+                  invoke("open_battery_settings").catch(() => {});
+                  dismissTip();
+                }}
+                className="border-paper/40 font-slab flex-1 border-2 px-3 py-2 text-xs tracking-widest uppercase transition-transform active:scale-95"
+              >
+                Battery settings
+              </button>
+              <button
+                type="button"
+                onClick={dismissTip}
+                className="bg-cyan text-ink font-display flex-1 border-2 border-black px-3 py-2 text-xs uppercase transition-transform active:scale-95"
+              >
+                Got it
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
     </main>
   );
 }
