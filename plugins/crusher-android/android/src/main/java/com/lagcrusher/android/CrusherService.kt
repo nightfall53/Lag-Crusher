@@ -68,14 +68,16 @@ class CrusherService : Service() {
         fun saveDesiredRunning(context: Context, desired: Boolean) {
             context.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE).edit()
                 .putBoolean(PREF_DESIRED_RUNNING, desired)
-                .apply()
+                .commit()
         }
 
         fun saveConfig(context: Context, urls: Array<String>, intervalMs: Long) {
+            // commit() (synchronous): these must survive an immediate SIGKILL
+            // from HyperOS recents-clean, which can lose pending apply() writes.
             context.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE).edit()
                 .putString(PREF_URLS, urls.joinToString("\n"))
                 .putLong(PREF_INTERVAL_MS, intervalMs)
-                .apply()
+                .commit()
             this.urls = urls
             this.intervalMs = intervalMs
         }
