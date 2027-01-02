@@ -5,6 +5,12 @@ import { JojoSelect, type Option } from "@/components/JojoSelect";
 import { calcAverage, calcLoss, connectionQuality, QUALITY_LABELS } from "@/lib/stats";
 import { pingWithFallback } from "@/lib/ping";
 import { invoke } from "@tauri-apps/api/core";
+import { getVersion } from "@tauri-apps/api/app";
+import { openUrl } from "@tauri-apps/plugin-opener";
+import { checkForUpdate, type UpdateInfo } from "@/lib/updater";
+import tauriConf from "../../src-tauri/tauri.conf.json";
+
+const FALLBACK_VERSION = (tauriConf as { version: string }).version;
 
 export const Route = createFileRoute("/")({
   head: () => ({
@@ -37,13 +43,13 @@ const PROVIDERS: ProviderOption[] = [
     value: "dialog",
     label: "Dialog",
     sub: "Dialog Axiata · optimized nodes",
-    urls: ["https://www.dialog.lk/favicon.ico", "https://www.dialog.lk/media/images/favicon.png"],
+    urls: ["https://selfcare.dialog.lk/", "https://www.dialog.lk/favicon.ico"],
   },
   {
     value: "mobitel",
     label: "Mobitel",
     sub: "SLT-Mobitel · optimized nodes",
-    urls: ["https://www.mobitel.lk/favicon.ico", "https://www.mobitel.lk/media/favicon.ico"],
+    urls: ["https://mas.mobitel.lk/", "https://www.mobitel.lk/favicon.ico"],
   },
   {
     value: "hutch",
@@ -55,7 +61,7 @@ const PROVIDERS: ProviderOption[] = [
     value: "airtel",
     label: "Airtel",
     sub: "Airtel Lanka · optimized nodes",
-    urls: ["https://www.airtel.lk/favicon.ico", "https://www.airtel.lk/images/favicon.png"],
+    urls: ["https://my.airtel.lk/", "https://www.airtel.lk/favicon.ico"],
   },
   { value: "custom", label: "Custom URL", sub: "Your own address", urls: [] },
 ];
@@ -153,6 +159,27 @@ function PingerScreen() {
   const [running, setRunning] = useState(false);
   const [nativeMode, setNativeMode] = useState<boolean | null>(null);
   const [batteryExempt, setBatteryExempt] = useState(false);
+  const [updateInfo, setUpdateInfo] = useState<UpdateInfo | null>(null);
+
+  // Check GitHub for a newer release (once per launch, dismissible per version)
+  useEffect(() => {
+    let alive = true;
+    (async () => {
+      try {
+        const current = await getVersion().catch(() => FALLBACK_VERSION);
+        const info = await checkForUpdate(current);
+        if (!alive || !info) return;
+        let dismissed: string | null = null;
+        try {
+          dismissed = localStorage.getItem("lagcrusher-dismissed-update");
+        } catch {}
+        if (dismissed !== info.version) setUpdateInfo(info);
+      } catch {}
+    })();
+    return () => {
+      alive = false;
+    };
+  }, []);
   const [beats, setBeats] = useState<Beat[]>([]);
   const [bgLetters, setBgLetters] = useState<BgLetter[]>(() => makeBgLetters());
   const bgLettersRef = useRef(bgLetters);
@@ -447,6 +474,48 @@ function PingerScreen() {
             ラグ粉砕 · Network Stabilizer
           </p>
         </header>
+
+        {updateInfo && (
+          <div className="panel mt-5 flex items-center gap-3 px-4 py-3">
+            <div className="min-w-0 flex-1">
+              <p className="font-display text-gold text-sm">
+                NEW VERSION {updateInfo.version} IS OUT
+              </p>
+              <p className="text-muted-foreground text-xs">
+                A newer Lag Crusher is ready to download.
+              </p>
+            </div>
+            <button
+              type="button"
+              onClick={async (e) => {
+                drama(e);
+                const target = updateInfo.downloadUrl || updateInfo.url;
+                try {
+                  await openUrl(target);
+                } catch {
+                  try {
+                    window.open(target, "_blank");
+                  } catch {}
+                }
+              }}
+              className="bg-cyan text-ink font-display shrink-0 border-2 border-black px-3 py-2 text-xs uppercase transition-transform active:scale-95"
+            >
+              Download
+            </button>
+            <button
+              type="button"
+              onClick={() => {
+                try {
+                  localStorage.setItem("lagcrusher-dismissed-update", updateInfo.version);
+                } catch {}
+                setUpdateInfo(null);
+              }}
+              className="border-paper/40 font-slab shrink-0 border-2 px-2 py-2 text-xs tracking-widest uppercase transition-transform active:scale-95"
+            >
+              Later
+            </button>
+          </div>
+        )}
 
         <section className="mt-7 space-y-5">
           <JojoSelect
