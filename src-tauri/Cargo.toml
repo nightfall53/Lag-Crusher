@@ -1,6 +1,6 @@
 [package]
 name = "lag-crusher"
-version = "1.4.0"
+version = "1.4.1"
 description = "Lag Crusher"
 authors = ["TH4RU5H4"]
 edition = "2021"
